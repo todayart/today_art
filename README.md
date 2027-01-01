@@ -121,7 +121,7 @@ git restore public/index.html
 
 ## CI 와 배포
 
-- **`main` 에 push**: 바뀐 경로에 따라 백엔드는 Azure, 프런트엔드는 Vercel 로 배포합니다. 문서만 바뀌면 배포하지 않습니다.
+- **`main` 에 push**: 바뀐 경로에 따라 백엔드는 Azure, 프런트엔드는 Vercel 로 배포합니다. `backend/`·`frontend/`·`requirements.txt` 밖의 파일(루트 문서 등)만 바뀌면 배포하지 않습니다.
 - **`main`·`develop` 대상 PR, `develop`·`feat/**`·`fix/**` 등에 push**: Django 검사, 테마 검사, 프런트엔드 빌드를 하고 Vercel 프리뷰 배포를 요청합니다.
 
 인증 방식과 설정 절차는 [워크플로 문서](.github/workflows/README.md)에 있습니다.
