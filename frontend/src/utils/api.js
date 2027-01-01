@@ -1,5 +1,5 @@
 // utils/api.js
-import { fetchData } from "./fetchData";
+import { fetchData, getStaleAt, readJson } from "./fetchData";
 import { getQSInt, safeInt } from "./numberUtil";
 
 /**
@@ -13,6 +13,9 @@ import { getQSInt, safeInt } from "./numberUtil";
  *   "pageSize": p_size,       // number: 페이지당 전시 수
  *   "hasMore": has_more,      // boolean: 다음 페이지가 있는지 여부
  *   "nextPage": next_page     // number: 다음 페이지 번호
+ *   // 공공 API가 실패해 지난 자료를 줄 때만 있음
+ *   "stale": true,
+ *   "fetchedAt": "2026-11-16T22:01:49+09:00" // string: 그 자료를 받은 시각
  * }
  *
  * @param { object[] } results - 전시 목록
@@ -101,24 +104,23 @@ export async function fetchEntriesPaged({
 
   // 7) 요청
   const res = await fetch(finalUrl, { signal, credentials: "include" });
-  if (!res.ok) {
-    console.error(`HTTP ${res.status} for ${finalUrl}`);
-  }
-  return res.json(); // { results, total, page, pageSize, hasMore, nextPage }
+  return readJson(res); // { results, total, page, pageSize, hasMore, nextPage }
 }
 
 /**
  * 특정 제목(term)에 해당하는 단일 전시 가져오기
  * @param {string} title
- * @return {Promise<Object|null>} - 전시 객체 또는 null
+ * @return {Promise<{ entry: Object|null, staleAt: string|null }>} - 전시 객체(없으면 null)와 지난 자료의 시각
  * @example
- * fetchEntryByTitle("My Title").then(item => console.log(item));
+ * fetchEntryByTitle("My Title").then(({ entry }) => console.log(entry));
  */
 export function fetchEntryByTitle(title) {
   const query = new URLSearchParams({ term: title });
   return fetchEntries(query.toString()).then((res) => {
     const { results } = res;
-    return Array.isArray(results) && results.length > 0 ? results[0] : null;
+    const entry =
+      Array.isArray(results) && results.length > 0 ? results[0] : null;
+    return { entry, staleAt: getStaleAt(res) };
   });
 }
 
@@ -171,6 +173,7 @@ export async function prefetchFirstPage({ qs, pageSize = 8, signal }) {
       pageSize,
       hasMore: page1.hasMore ?? items.length >= pageSize,
       nextPage: page1.nextPage ?? 2,
+      staleAt: getStaleAt(page1),
     },
   });
 }

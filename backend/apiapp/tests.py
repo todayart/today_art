@@ -41,6 +41,10 @@ class EntriesApiWithCompactDatesTests(SimpleTestCase):
     """외부 API가 'YYYYMMDD'로 응답해도 진행 중 필터와 달력이 동작해야 한다."""
 
     def setUp(self):
+        # 시험 자료가 개발용 마지막 성공 자료를 덮지 않게 저장을 막는다.
+        store = patch("apiapp.views.entry_store.save")
+        store.start()
+        self.addCleanup(store.stop)
         cache.delete(CACHE_KEY)
         today = date.today()
         self.rows = [

@@ -6,7 +6,11 @@ from django.views.decorators.http import require_GET
 from datetime import date
 from datetime import datetime
 
+from . import entry_store
+
 CACHE_KEY = "entries_all"
+STALE_CACHE_KEY = "entries_stale"
+STALE_TTL = 300  # 초
 
 # 날짜 필드: 공공 API가 'YYYYMMDD'로 내려주는 경우가 있어 'YYYY-MM-DD'로 통일한다.
 DATE_FIELDS = ("BEGIN_DE", "END_DE")
@@ -37,47 +41,93 @@ def _normalize_entry(row):
     return entry
 
 
+class UpstreamError(Exception):
+    """공공 API에서 쓸 자료를 못 받았다. 문장에 URL(인증키)을 넣지 않는다."""
+
+
+def _fetch_entries():
+    """
+    공공 API에서 전체 목록을 받아온다. 검색·기간·카테고리 조건은 보내지 않으므로
+    0건은 '검색 결과 없음'이 아니라 공공 API의 이상이다.
+    """
+    url = (
+        f"https://openapi.gg.go.kr/GGCULTUREVENTSTUS"
+        f"?Key={settings.API_KEY}"
+        "&Type=json"
+        "&pIndex=1"
+        "&pSize=200"
+    )
+    try:
+        resp = requests.get(url, timeout=5)
+        resp.raise_for_status()
+        data = resp.json()
+    except (requests.RequestException, ValueError) as e:
+        # requests의 오류 문장에는 인증키가 든 URL이 들어 있어 종류와 상태 번호만 남긴다.
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        raise UpstreamError(f"{type(e).__name__} (상태 {status})") from None
+
+    try:
+        raw = data.get("GGCULTUREVENTSTUS", [])
+        if isinstance(raw, dict):
+            rows = raw.get("row", [])
+        elif isinstance(raw, list) and len(raw) > 1:
+            rows = raw[1].get("row", [])
+        else:
+            rows = []
+        entries = [_normalize_entry(row) for row in rows]
+    except (AttributeError, TypeError, ValueError):
+        raise UpstreamError("모르는 응답 꼴") from None
+    if not entries:
+        raise UpstreamError("받은 항목 0건")
+    return entries
+
+
 def _load_all_entries():
     """
-    1) 캐시에서 'entries_all' 키를 찾습니다.
-    2) 없으면 외부 공공 API를 호출해 데이터를 가져오고,
-       필요한 필드만 뽑아서 리스트로 정리한 뒤 캐시에 1시간 동안 저장합니다.
-    3) 최종적으로 파이썬 리스트를 반환합니다.
-    
-    return의 형태는 배열 객체입니다.
+    (entries, stale_since)를 돌려준다. 공공 API에서 제대로 받은 자료면 stale_since는 None,
+    지난 자료면 그 자료를 받은 시각이다.
+
+    1) 캐시에 있으면 그대로 쓴다.
+    2) 없으면 공공 API를 부르고, 성공하면 1시간 캐시하고 파일로도 남긴다.
+    3) 실패하면 마지막 성공 자료(없으면 씨앗)를 쓴다. 방문자마다 시간 넘김을 기다리지 않게
+       STALE_TTL 동안은 공공 API를 다시 부르지 않는다.
+    4) 지난 자료도 없으면 UpstreamError를 던진다.
     """
     entries = cache.get(CACHE_KEY)
-    if entries is None:
-        print("캐시 미스: 외부 API에서 데이터를 가져오는 중입니다.")
-        url = (
-            f"https://openapi.gg.go.kr/GGCULTUREVENTSTUS"
-            f"?Key={settings.API_KEY}"
-            "&Type=json"
-            "&pIndex=1"
-            "&pSize=200"
-        )
-        try:
-            resp = requests.get(url, timeout=5)
-            resp.raise_for_status()
-            data = resp.json()
-            raw = data.get("GGCULTUREVENTSTUS", [])
-            if isinstance(raw, dict):
-                rows = raw.get("row", [])
-            elif isinstance(raw, list) and len(raw) > 1:
-                rows = raw[1].get("row", [])
-            else:
-                rows = []
-    
-            entries = [_normalize_entry(row) for row in rows]
-            cache.set(CACHE_KEY, entries, timeout=3600)
-            print(f"총 {len(entries)}개의 항목을 가져와 캐시했습니다.")
-        except requests.RequestException as e:
-            print(f"API 요청 오류: {e}")
-            entries = []
-    else:
+    if entries is not None:
         print("캐시 있음: 캐시된 항목을 사용합니다.")
-        # print("캐시 있음: 캐시된 항목을 사용합니다.", entries)
-    return entries
+        return entries, None
+
+    stale = cache.get(STALE_CACHE_KEY)
+    if stale is not None:
+        return stale
+
+    print("캐시 미스: 외부 API에서 데이터를 가져오는 중입니다.")
+    try:
+        entries = _fetch_entries()
+    except UpstreamError as e:
+        print(f"API 요청 오류: {e}")
+        stale = entry_store.load()
+        if stale is None:
+            raise
+        print(f"{stale[1]}에 받은 지난 자료 {len(stale[0])}개를 사용합니다.")
+        cache.set(STALE_CACHE_KEY, stale, timeout=STALE_TTL)
+        return stale
+
+    cache.set(CACHE_KEY, entries, timeout=3600)
+    entry_store.save(entries)
+    print(f"총 {len(entries)}개의 항목을 가져와 캐시했습니다.")
+    return entries, None
+
+
+def _stale_fields(stale_since):
+    """지난 자료일 때만 응답에 더하는 칸. 정상 응답의 꼴은 바뀌지 않는다."""
+    return {"stale": True, "fetchedAt": stale_since} if stale_since else {}
+
+
+def _upstream_unavailable():
+    return JsonResponse({"error": "upstream_unavailable"}, status=503)
+
 
 @require_GET
 def entries_api(request):
@@ -92,8 +142,11 @@ def entries_api(request):
     6) sort: 'begin' 또는 '-begin' 형태로 오름/내림차순 정렬
     7) {[...filtered & sorted...] } 형태로 JSON 응답
     """
-    qs = _load_all_entries()
-    
+    try:
+        qs, stale_since = _load_all_entries()
+    except UpstreamError:
+        return _upstream_unavailable()
+
     # 0) 파라미터
     term  = (request.GET.get("term") or "").strip().lower()
     start = request.GET.get("startDate")
@@ -158,13 +211,17 @@ def entries_api(request):
         "page": p_index,
         "pageSize": p_size,
         "hasMore": has_more,
-        "nextPage": next_page
+        "nextPage": next_page,
+        **_stale_fields(stale_since),
     }, safe=False, json_dumps_params={"ensure_ascii": False})
 
 @require_GET
 def calendar_api(request):
-    qs = _load_all_entries()  # 리턴은 배열객체
-    result = {}
+    try:
+        qs, stale_since = _load_all_entries()
+    except UpstreamError:
+        return _upstream_unavailable()
+    result = _stale_fields(stale_since)
     
     for entry in qs:
         title = entry.get("TITLE", "")

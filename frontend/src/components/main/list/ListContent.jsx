@@ -11,6 +11,7 @@ export default function ListContent({
   items,
   loading,
   error,
+  onRetry,
   sentinelRef,
   onCardClick,
 }) {
@@ -23,7 +24,11 @@ export default function ListContent({
       icon={FEEDBACK_ICONS.error}
       message={formatErrorMessage(error)}
       role="alert"
-    />
+    >
+      <button type="button" className="calendarStatusButton" onClick={onRetry}>
+        다시 시도
+      </button>
+    </IconFeedback>
   ) : showLoading ? (
     <FeedbackMessage>불러오는 중...</FeedbackMessage>
   ) : showEmpty ? (

@@ -165,6 +165,13 @@ CACHES = {
     }
 }
 
+# 공공 API가 실패할 때 쓸 자료 (apiapp/entry_store.py)
+# Azure 리눅스에서 다시 켜도 남는 곳은 /home 뿐이고, 그 안의 site/wwwroot는 배포가 덮는다.
+ENTRIES_STORE_PATH = (
+    Path("/home/data/today_art") if WEBSITE_HOSTNAME else BASE_DIR / "var"
+) / "last_good_entries.json"
+ENTRIES_SEED_PATH = BASE_DIR / "apiapp" / "seed" / "entries.json"
+
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators
 

@@ -14,6 +14,8 @@ import { getCurrentMonth, getMonths } from "utils/calendar";
 import useMobile from "hooks/useMobile";
 import useCalendarData from "hooks/useCalendarData";
 
+import { getStaleAt } from "utils/fetchData";
+
 /**
  * * Api에 필요한 id 규칙
  *  1m-start, 1m-end, 2m-start, 2m-end ... 12m-start, 12m-end로 설정되어 있음
@@ -39,8 +41,10 @@ export default function CalendarPage() {
   // 캘린더 전시 데이터 가져오기 커스텀 훅
   const { data: exhibitions, loading, error, refetch } = useCalendarData();
 
+  const staleAt = error ? null : getStaleAt(exhibitions);
+
   return (
-    <div className="calendarPage">
+    <div className={`calendarPage${staleAt ? " calendarPage--stale" : ""}`}>
       {isMobile ? (
         <CalendarMobileView
           exhibitions={exhibitions}
@@ -49,6 +53,7 @@ export default function CalendarPage() {
           onChangeMonth={(next) => setSelectedMonth(clampMonth(next))}
           loading={loading}
           error={error}
+          staleAt={staleAt}
           onRetry={refetch}
         />
       ) : (
@@ -60,6 +65,7 @@ export default function CalendarPage() {
           onLeaveMonth={() => setActiveMonth(null)}
           loading={loading}
           error={error}
+          staleAt={staleAt}
           onRetry={refetch}
         />
       )}

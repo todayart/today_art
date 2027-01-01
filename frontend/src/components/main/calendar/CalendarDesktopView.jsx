@@ -4,6 +4,7 @@
 import CalendarHeader from "components/main/calendar/CalendarHeader";
 import CalendarFixedCell from "components/main/calendar/CalendarFixedCell";
 import CalendarStatus from "components/main/calendar/CalendarStatus";
+import StaleNotice from "components/common/StaleNotice";
 
 export default function CalendarDesktopView({
   exhibitions,
@@ -13,6 +14,7 @@ export default function CalendarDesktopView({
   onLeaveMonth,
   loading,
   error,
+  staleAt,
   onRetry,
 }) {
   return (
@@ -21,6 +23,7 @@ export default function CalendarDesktopView({
         activeMonth={activeMonth} 
         monthsArray={monthsArray} 
       />
+      <StaleNotice staleAt={staleAt} />
       <section className="calendarBoard">
         <CalendarStatus 
           loading={loading} 
