@@ -17,7 +17,12 @@ import FilterUiHeader from "components/header/FilterUiHeader";
 import DetailCard from "components/main/detail/DetailCard";
 import MobileDetailCard from "components/mobile/MobileDetailCard";
 import FeedbackMessage from "components/common/FeedbackMessage";
+import IconFeedback from "components/common/IconFeedback";
 import SvgButton from "components/common/SvgButton";
+import StaleNotice from "components/common/StaleNotice";
+
+import { FEEDBACK_ICONS } from "constants/feedbackIcons";
+import { formatErrorMessage } from "utils/messages";
 
 const ListContent = lazy(() => import("components/main/list/ListContent"));
 
@@ -31,10 +36,11 @@ export default function ListPage() {
   const [sortOption, onSortChange] = useSortParam();
 
   // 리스트 데이터: 무한 스크롤 훅
-  const { items, loading, error, sentinelRef } = useInfiniteEntries({
-    qs: searchParams,
-    pageSize: 8,
-  });
+  const { items, loading, error, staleAt, loadMore, sentinelRef } =
+    useInfiniteEntries({
+      qs: searchParams,
+      pageSize: 8,
+    });
 
   // 모바일 필터 모달 관련
   const [isMobileFilterModalOpen, setIsMobileFilterModalOpen] = useState(false);
@@ -42,7 +48,11 @@ export default function ListPage() {
   const mobileFilterCloseButtonRef = useRef(null);
 
   // 상세 데이터
-  const eventData = useCachedEntryByTitle(title);
+  const {
+    entry: eventData,
+    staleAt: detailStaleAt,
+    error: detailError,
+  } = useCachedEntryByTitle(title);
   const isDetail = Boolean(title);
 
   // eventData를 기반으로 상세 정보 매핑
@@ -140,8 +150,26 @@ export default function ListPage() {
         closeButtonRef={mobileFilterCloseButtonRef}
       />
 
+      <StaleNotice staleAt={isDetail ? detailStaleAt : staleAt} />
+
       {isDetail ? (
-        eventData ? (
+        detailError ? (
+          <main className="contentsWrapper">
+            <IconFeedback
+              icon={FEEDBACK_ICONS.error}
+              message={formatErrorMessage(detailError)}
+              role="alert"
+            >
+              <button
+                type="button"
+                className="backButton flexCenter commonBorder"
+                onClick={onBackToList}
+              >
+                이전으로
+              </button>
+            </IconFeedback>
+          </main>
+        ) : eventData ? (
           <main className="contentsWrapper">
             {!isMobile ? (
               // 데스크탑 Detail 페이지
@@ -206,6 +234,7 @@ export default function ListPage() {
             items={items}
             loading={loading}
             error={error}
+            onRetry={loadMore}
             sentinelRef={sentinelRef}
             onCardClick={onCardClick}
           />

@@ -2,6 +2,23 @@
 // fetch 관련 함수가 저장되어 있습니다.
 
 /**
+ * 응답을 JSON으로 읽는다. 성공(2xx)이 아니면 던진다.
+ * 백엔드가 준 오류 이름(예: "upstream_unavailable")은 error.code에 담는다.
+ */
+export const readJson = async (response) => {
+  if (response.ok) return response.json();
+  const body = await response.json().catch(() => null);
+  const error = new Error(`서버 응답 오류 (HTTP ${response.status})`);
+  error.code = body?.error;
+  throw error;
+};
+
+/**
+ * 지난 자료로 온 응답이면 그 자료를 받은 시각(ISO), 정상 자료면 null
+ */
+export const getStaleAt = (data) => (data?.stale ? data.fetchedAt : null);
+
+/**
  * 지정된 URL에서 데이터를 비동기적으로 가져와 JSON으로 파싱하여 반환합니다.
  *
  * @async
@@ -24,11 +41,7 @@ export const fetchData = async (url, options = {}) => {
   try {
     console.log("FetchData Url :", url);
     const response = await fetch(url, options);
-    if (!response.ok) {
-      console.error("Fetch 에러:", response.statusText);
-      // throw new Error("Network response was not ok");
-    }
-    const data = await response.json();
+    const data = await readJson(response);
     console.log("FetchData Response:", data);
     return data;
   } catch (error) {

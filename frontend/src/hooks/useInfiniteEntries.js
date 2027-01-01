@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cacheKey, fetchEntriesPaged, readCache, writeCache } from "utils/api";
+import { getStaleAt } from "utils/fetchData";
 
 export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
   const key = useMemo(() => cacheKey(qs, pageSize), [qs, pageSize]);
@@ -14,6 +15,7 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [staleAt, setStaleAt] = useState(null);
   const abortRef = useRef(null);
 
   // 중복 제거 키: URL 있으면 URL, 없으면 TITLE
@@ -26,6 +28,7 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
       setItems(hit.items || []);
       setPage(hit.meta?.nextPage ?? hit.pageLoaded + 1 ?? 2);
       setHasMore(hit.meta?.hasMore ?? true);
+      setStaleAt(hit.meta?.staleAt ?? null);
       setError(null);
       return;
     }
@@ -33,6 +36,7 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
     setItems([]);
     setPage(1);
     setHasMore(true);
+    setStaleAt(null);
     setError(null);
   }, [key]);
 
@@ -69,11 +73,13 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
               hasMore:
                 res.hasMore ?? merged.length < (res.total ?? merged.length),
               nextPage: res.nextPage ?? (res.hasMore ? targetPage + 1 : null),
+              staleAt: getStaleAt(res),
             },
           });
           return merged;
         });
 
+        setStaleAt(getStaleAt(res));
         setHasMore(res.hasMore ?? !!res.nextPage);
         setPage(res.nextPage ?? (res.hasMore ? targetPage + 1 : targetPage));
       } catch (err) {
@@ -89,11 +95,12 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
   useEffect(() => {
     console.log("useInfiniteEntries: Initial fetch for page 1");
     const hit = readCache(key);
-    if (!hit && enabled)
+    // 오류가 난 뒤에는 저절로 다시 부르지 않는다(끝없이 되풀이됨). 다시 시도는 loadMore로 한다.
+    if (!hit && enabled && !error)
       fetchPage(1).then(() => {
         console.log("useInfiniteEntries: Initial fetch completed");
       });
-  }, [key, enabled, fetchPage]);
+  }, [key, enabled, error, fetchPage]);
 
   // IO 구현
   // 센티널은 lazy 로드되는 ListContent 안에 있어, 이 훅의 effect보다 늦게 마운트될 수 있다.
@@ -117,6 +124,7 @@ export function useInfiniteEntries({ qs, pageSize = 8, enabled = true }) {
     hasMore, // boolean
     loading, // boolean
     error, // any
+    staleAt, // string | null: 지난 자료면 그 자료를 받은 시각
     loadMore: () => fetchPage(page),
     sentinelRef, // callback ref: <div ref={sentinelRef} />
     page,

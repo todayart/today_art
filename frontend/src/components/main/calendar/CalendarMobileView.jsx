@@ -4,6 +4,7 @@
 import CalendarHeader from "components/main/calendar/CalendarHeader";
 import CalendarMobileList from "components/main/calendar/CalendarMobileList";
 import CalendarStatus from "components/main/calendar/CalendarStatus";
+import StaleNotice from "components/common/StaleNotice";
 
 export default function CalendarMobileView({
   exhibitions,
@@ -12,6 +13,7 @@ export default function CalendarMobileView({
   onChangeMonth,
   loading,
   error,
+  staleAt,
   onRetry,
 }) {
   return (
@@ -21,6 +23,7 @@ export default function CalendarMobileView({
         onChangeMonth={onChangeMonth}
         monthsArray={monthsArray}
       />
+      <StaleNotice staleAt={staleAt} />
       <section className="calendarBoard">
         <CalendarStatus loading={loading} error={error} onRetry={onRetry} />
         {!loading && !error && (

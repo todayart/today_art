@@ -11,6 +11,7 @@ import FeedbackMessage from "components/common/FeedbackMessage";
  * @param {string} [props.containerClassName] - 루트 컨테이너 추가 클래스
  * @param {string} [props.iconClassName] - 아이콘 추가 클래스
  * @param {string} [props.textClassName] - 텍스트 추가 클래스
+ * @param {React.ReactNode} [props.children] - 텍스트 아래에 둘 것(다시 시도 버튼 등)
  */
 export default function IconFeedback({
   icon,
@@ -19,6 +20,7 @@ export default function IconFeedback({
   containerClassName = "",
   iconClassName = "",
   textClassName = "",
+  children,
 }) {
   const contentClass = `iconFeedback ${containerClassName}`.trim();
   const iconClass = `iconFeedbackIcon ${iconClassName}`.trim();
@@ -29,6 +31,7 @@ export default function IconFeedback({
       <div className={contentClass}>
         <ReactSVG src={icon} className={iconClass} />
         <span className={textClass}>{message}</span>
+        {children}
       </div>
     </FeedbackMessage>
   );

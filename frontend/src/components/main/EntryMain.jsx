@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 import FeedbackMessage from "components/common/FeedbackMessage";
 import IconFeedback from "components/common/IconFeedback";
+import StaleNotice from "components/common/StaleNotice";
 import Logoimg from "components/main/Logoimg";
 import MainSearch from "components/main//MainSearch";
 import CategoryTag from "components/main//CategoryTag";
@@ -17,6 +18,7 @@ import { formatErrorMessage } from "utils/messages";
 import PrevBtn from "assets/main/prevBtn.svg";
 
 import { cacheKey, fetchEntriesPaged, readCache, writeCache } from "utils/api";
+import { getStaleAt } from "utils/fetchData";
 import { useFilterParamsValues } from "hooks/useFilterParamsValues";
 import { hintBrowser, removeHint } from "utils/cssUtil";
 import { isItString } from "utils/util";
@@ -163,6 +165,7 @@ export default function EntryMain() {
           pageSize: res?.pageSize ?? 8,
           hasMore: res?.hasMore ?? false,
           nextPage: res?.nextPage ?? 2,
+          staleAt: getStaleAt(res),
         };
 
         writeCache(key, normalized);
@@ -265,7 +268,7 @@ export default function EntryMain() {
   };
 
   return (
-    <main className="mainBox">
+    <main className={`mainBox${fetchedData?.staleAt ? " mainBox--stale" : ""}`}>
       {/* Title Section -------------------*/}
       <section className="title">
         <div className="titleBox">
@@ -288,6 +291,7 @@ export default function EntryMain() {
 
       {/* Category = postlists ------------- */}
       <section className="category">
+        <StaleNotice staleAt={fetchedData?.staleAt} />
         <div className="categoryBox">
           {loading ? (
             <FeedbackMessage>로딩 중...</FeedbackMessage>

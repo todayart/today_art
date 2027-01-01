@@ -366,6 +366,66 @@ nav > ul.navBox > li > a > svg {
   height: 48px;
 }
 
+/* 지난 자료 알림 띠: 떠 있지 않고 자리를 차지해 다른 단추를 가리지 않는다 */
+.staleNotice {
+  width: 100%;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 20px;
+  text-align: center;
+  color: var(--font);
+  background-color: var(--detailCard-bg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+/* #root가 넘친 부분을 잘라내므로, 띠만큼 아래가 가려지지 않게 한다 */
+/* 첫 화면: 태그와 카드 사이의 빈 여백(100px) 안에 넣는다 */
+.category > .staleNotice {
+  margin: -67px 0 33px;
+}
+/* 달력: 헤더와 띠를 뺀 남은 높이에 맞춘다 */
+.calendarPage--stale {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.calendarPage--stale > .commonHeader {
+  flex-shrink: 0;
+}
+.calendarPage--stale > .calendarBoard {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.calendarPage--stale .calendarWrapper {
+  height: 100%;
+  max-height: 700px;
+}
+.calendarPage--stale
+  :is(.calendarMobileListWrapper, .calendarMobileList, .calendarMobileCard) {
+  height: 100%;
+}
+@media (max-width: 768px) {
+  .staleNotice {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 20px;
+    font-size: 12px;
+  }
+  /* 모바일 첫 화면은 빈 여백이 없어, 밀려난 카드를 굴려서 볼 수 있게 한다 */
+  .category > .staleNotice {
+    margin: 0 0 8px;
+  }
+  .mainBox--stale {
+    height: calc(100vh - 50px);
+    overflow: hidden auto;
+  }
+}
+
 .listContainer .feedbackMessage {
   grid-column: 1 / -1;
 }
