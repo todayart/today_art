@@ -1220,11 +1220,29 @@ div.imgBox > img {
   font-weight: 700;
   line-height: normal;
 }
-.calendarLogo > .currentYear {
-  display: block;
+.calendarLogo > .yearNav {
+  display: flex;
+  max-width: calc(100vw - 28px);
+  align-items: center;
   position: absolute;
   left: 0;
   top: 50px;
+}
+.yearNav > .currentYear {
+  /* 해가 바뀌어도 옆의 버튼이 밀리지 않게 숫자 폭을 고정한다 */
+  min-width: 4ch;
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.yearNavButton {
+  width: 44px;
+  /* 글자를 크게 키운 좁은 폰에서는 줄어들어 화면 안에 남는다 */
+  min-width: 34px;
+  height: 44px;
+}
+.yearNavButton:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 /* calendarPage fixed Month grid */
 .monthGrid {

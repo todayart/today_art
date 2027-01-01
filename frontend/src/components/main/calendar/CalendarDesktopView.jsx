@@ -9,6 +9,7 @@ import StaleNotice from "components/common/StaleNotice";
 export default function CalendarDesktopView({
   exhibitions,
   monthsArray,
+  yearNav,
   activeMonth,
   onHoverMonth,
   onLeaveMonth,
@@ -17,11 +18,14 @@ export default function CalendarDesktopView({
   staleAt,
   onRetry,
 }) {
+  const isEmptyYear = Object.keys(exhibitions).length === 0;
+
   return (
     <>
       <CalendarHeader 
         activeMonth={activeMonth} 
         monthsArray={monthsArray} 
+        yearNav={yearNav}
       />
       <StaleNotice staleAt={staleAt} />
       <section className="calendarBoard">
@@ -30,14 +34,18 @@ export default function CalendarDesktopView({
           error={error} 
           onRetry={onRetry} 
         />
-        {!loading && !error && (
-          <CalendarFixedCell
-            exhibitions={exhibitions}
-            onHoverMonth={onHoverMonth}
-            onLeaveMonth={onLeaveMonth}
-            monthsArray={monthsArray}
-          />
-        )}
+        {!loading &&
+          !error &&
+          (isEmptyYear ? (
+            <p className="calendarStatus">{yearNav.year}년 일정이 없습니다.</p>
+          ) : (
+            <CalendarFixedCell
+              exhibitions={exhibitions}
+              onHoverMonth={onHoverMonth}
+              onLeaveMonth={onLeaveMonth}
+              monthsArray={monthsArray}
+            />
+          ))}
       </section>
     </>
   );

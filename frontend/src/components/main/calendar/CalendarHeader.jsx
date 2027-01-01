@@ -4,6 +4,7 @@
 import Logoimg from "components/main/Logoimg";
 import Header from "components/header/Header";
 import MonthCell from "components/main/calendar/MonthCell";
+import YearNav from "components/main/calendar/YearNav";
 
 import useMobile from "hooks/useMobile";
 import { getCurrentMonth, getCurrentYear } from "utils/calendar";
@@ -13,6 +14,7 @@ export default function CalendarHeader({
   selectedMonth = 1,
   onChangeMonth,
   monthsArray = [],
+  yearNav,
 }) {
   const isMobile = useMobile();
 
@@ -26,11 +28,9 @@ export default function CalendarHeader({
   // (monthCell은 첫 번째 칸이 스페이서이므로 selectedMonth와 동일)
   const offset = selectedMonth * 100;
 
-  // 로고 파트 현재 연도 계산
-  const currentYear = getCurrentYear();
-
   // * 모바일
-  const currentMonth = getCurrentMonth();
+  const currentMonth =
+    yearNav.year === getCurrentYear() ? getCurrentMonth() : null;
 
   return (
     <section className="commonHeader">
@@ -42,7 +42,7 @@ export default function CalendarHeader({
         }
       >
         <Logoimg className="calendarLogoImg" />
-        <span className="currentYear">{currentYear}</span>
+        <YearNav {...yearNav} />
       </div>
       <div
         className="selectBox"
@@ -60,6 +60,8 @@ export default function CalendarHeader({
               isCurrent={isMobile && month === currentMonth}
               isMobile={isMobile}
               isSelected={isMobile && month === selectedMonth}
+              canGoPrev={month > 1 || yearNav.hasPrevYear}
+              canGoNext={month < 12 || yearNav.hasNextYear}
               onChangeMonth={onChangeMonth}
             />
           ))}
