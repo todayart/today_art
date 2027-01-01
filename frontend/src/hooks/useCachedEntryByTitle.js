@@ -2,48 +2,48 @@
 import { useEffect, useState } from "react";
 import { fetchEntryByTitle } from "utils/api";
 
+const LOADING = { entry: null, staleAt: null, error: null, notFound: false };
+
 /**
  * 제목을 기반으로 로컬 캐시에서 엔트리를 검색하고, 없으면 API를 통해 가져옵니다.
+ * 넷 다 비어 있으면 아직 불러오는 중입니다.
  *
- * @returns {{ entry: Object|null, staleAt: string|null, error: Error|null }}
+ * @returns {{ entry: Object|null, staleAt: string|null, error: Error|null, notFound: boolean }}
  */
 export function useCachedEntryByTitle(title) {
-  const [entry, setEntry] = useState(null);
-  const [staleAt, setStaleAt] = useState(null);
-  const [error, setError] = useState(null);
+  const [state, setState] = useState(LOADING);
 
   useEffect(() => {
     if (!title) return;
     console.log("useCachedEntry called with title:", title);
     let isActive = true;
-    setStaleAt(null);
-    setError(null);
 
     const cacheKey = `entries:${title}`;
     const cached = sessionStorage.getItem(cacheKey);
 
     if (cached) {
-      setEntry(JSON.parse(cached));
+      setState({ ...LOADING, entry: JSON.parse(cached) });
     } else {
       fetchEntryByTitle(title)
-        .then(({ entry: data, staleAt: dataStaleAt }) => {
-          if (!isActive || !data) return;
+        .then(({ entry, staleAt }) => {
+          if (!isActive) return;
           // 이 캐시는 탭을 닫을 때까지 남으므로 지난 자료는 넣지 않는다.
-          if (!dataStaleAt) {
-            sessionStorage.setItem(cacheKey, JSON.stringify(data));
+          if (entry && !staleAt) {
+            sessionStorage.setItem(cacheKey, JSON.stringify(entry));
           }
-          setEntry(data);
-          setStaleAt(dataStaleAt);
+          setState({ ...LOADING, entry, staleAt, notFound: !entry });
         })
-        .catch((err) => {
-          if (isActive) setError(err);
+        .catch((error) => {
+          if (isActive) setState({ ...LOADING, error });
         });
     }
 
     return () => {
       isActive = false;
+      // 다음 제목의 상세에 앞 행사가 남아 보이지 않게 비운다.
+      setState(LOADING);
     };
   }, [title]);
 
-  return { entry, staleAt, error };
+  return state;
 }

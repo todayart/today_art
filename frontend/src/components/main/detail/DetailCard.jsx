@@ -15,6 +15,7 @@ import { ReactSVG } from "react-svg";
  * @param {string} props.title 카드 우측 상단 제목
  * @param {{ label: string; value: string }[]} props.details 좌측 110×20 영역과 우측 영역으로 나눌 상세 항목
  * @param {string} props.imageUrl 좌측 검은 박스 대신 들어갈 이미지 URL
+ * @param {boolean} [props.isEnded=false] 이미 끝난 행사면 true
  * @example
  * ```jsx
  * <DetailCard
@@ -35,6 +36,7 @@ export default function DetailCard({
   details = [{ label: "", value: "" }],
   imageUrl,
   handleGoBack = () => {},
+  isEnded = false,
 }) {
   // useEffect(() => {
   //   console.log("DetailCard mounted");
@@ -67,6 +69,9 @@ export default function DetailCard({
           </ul>
         </div>
       </div>
+      {isEnded && (
+        <span className="endedBadge pcEndedBadgePosition">종료된 행사</span>
+      )}
       <button
         className="backButton pcBackButtonPosition flexCenter commonBorder"
         onClick={handleGoBack}

@@ -22,7 +22,8 @@ import SvgButton from "components/common/SvgButton";
 import StaleNotice from "components/common/StaleNotice";
 
 import { FEEDBACK_ICONS } from "constants/feedbackIcons";
-import { formatErrorMessage } from "utils/messages";
+import { isEnded } from "utils/entryPeriod";
+import { ENTRY_NOT_FOUND_MESSAGE, formatErrorMessage } from "utils/messages";
 
 const ListContent = lazy(() => import("components/main/list/ListContent"));
 
@@ -52,8 +53,11 @@ export default function ListPage() {
     entry: eventData,
     staleAt: detailStaleAt,
     error: detailError,
+    notFound: detailNotFound,
   } = useCachedEntryByTitle(title);
   const isDetail = Boolean(title);
+
+  const isEventEnded = Boolean(eventData) && isEnded(eventData);
 
   // eventData를 기반으로 상세 정보 매핑
   const eventDetails = eventData
@@ -153,11 +157,17 @@ export default function ListPage() {
       <StaleNotice staleAt={isDetail ? detailStaleAt : staleAt} />
 
       {isDetail ? (
-        detailError ? (
+        detailError || detailNotFound ? (
           <main className="contentsWrapper">
             <IconFeedback
-              icon={FEEDBACK_ICONS.error}
-              message={formatErrorMessage(detailError)}
+              icon={
+                detailNotFound ? FEEDBACK_ICONS.noResult : FEEDBACK_ICONS.error
+              }
+              message={
+                detailNotFound
+                  ? ENTRY_NOT_FOUND_MESSAGE
+                  : formatErrorMessage(detailError)
+              }
               role="alert"
             >
               <button
@@ -178,11 +188,15 @@ export default function ListPage() {
                 imageUrl={eventData.IMAGE_URL}
                 handleGoBack={onBackToList}
                 details={eventDetails}
+                isEnded={isEventEnded}
               />
             ) : (
               // 모바일 Detail 페이지
               <>
                 <div className="mobileDetailCardBtnGroup">
+                  {isEventEnded && (
+                    <span className="endedBadge">종료된 행사</span>
+                  )}
                   <SvgButton
                     type="button"
                     className="mobileButton bg-tr mobileMapBtn"

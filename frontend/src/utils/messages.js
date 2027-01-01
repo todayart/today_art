@@ -1,6 +1,8 @@
 const UPSTREAM_UNAVAILABLE_MESSAGE =
   "공공 데이터 서버에 문제가 있어 행사를 불러오지 못했습니다.";
 
+export const ENTRY_NOT_FOUND_MESSAGE = "행사를 찾지 못했습니다.";
+
 export function formatErrorMessage(error) {
   if (error?.code === "upstream_unavailable") {
     return UPSTREAM_UNAVAILABLE_MESSAGE;

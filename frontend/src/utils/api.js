@@ -1,5 +1,6 @@
 // utils/api.js
 import { fetchData, getStaleAt, readJson } from "./fetchData";
+import { isOngoing } from "./entryPeriod";
 import { getQSInt, safeInt } from "./numberUtil";
 
 /**
@@ -32,6 +33,9 @@ import { getQSInt, safeInt } from "./numberUtil";
 export const API_BASE = (
   process.env.REACT_APP_API_BASE_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
+
+// 백엔드가 공공 API에서 받아 두는 전체 건수(backend/apiapp/views.py의 pSize)
+export const MAX_ENTRIES = 200;
 
 /**
  * 필터링된 전시 리스트 가져오기
@@ -108,18 +112,23 @@ export async function fetchEntriesPaged({
 }
 
 /**
- * 특정 제목(term)에 해당하는 단일 전시 가져오기
+ * 제목이 같은 단일 전시 가져오기. 달력에서 오므로 끝났거나 아직 시작하지 않은 것도 찾는다.
+ * 백엔드의 term은 제목의 일부만 맞아도 걸리므로, 받은 것 중 제목이 같은 것을 고른다.
+ * 같은 제목이 여럿이면 진행 중인 것이 먼저다.
  * @param {string} title
  * @return {Promise<{ entry: Object|null, staleAt: string|null }>} - 전시 객체(없으면 null)와 지난 자료의 시각
  * @example
  * fetchEntryByTitle("My Title").then(({ entry }) => console.log(entry));
  */
 export function fetchEntryByTitle(title) {
-  const query = new URLSearchParams({ term: title });
+  const query = new URLSearchParams({
+    term: title,
+    active: "false",
+    pSize: String(MAX_ENTRIES),
+  });
   return fetchEntries(query.toString()).then((res) => {
-    const { results } = res;
-    const entry =
-      Array.isArray(results) && results.length > 0 ? results[0] : null;
+    const sameTitle = (res.results ?? []).filter((e) => e.TITLE === title);
+    const entry = sameTitle.find(isOngoing) ?? sameTitle[0] ?? null;
     return { entry, staleAt: getStaleAt(res) };
   });
 }
