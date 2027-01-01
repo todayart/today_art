@@ -4,12 +4,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchData } from "utils/fetchData";
 // * 백앤드 API 베이스 URL 사용 시
-import { API_BASE } from "utils/api";
+import { API_BASE, MAX_ENTRIES } from "utils/api";
 
-// 기본 URL 설정 (환경 변수 또는 로컬호스트)
-const DEFAULT_URL = API_BASE
-  ? `${API_BASE}/api/calendar/`
-  : "http://localhost:8000/api/calendar/";
+// /api/calendar/ 는 달만 묶고 해를 버려서, 날짜가 든 전체 목록을 받아 화면에서 묶는다.
+const DEFAULT_URL = `${API_BASE}/api/entries/?active=false&pSize=${MAX_ENTRIES}`;
 
 /**
  * 캘린더 데이터를 가져오고 관리하는 커스텀 훅
@@ -17,7 +15,7 @@ const DEFAULT_URL = API_BASE
  * @param {Object} [options={}] - 설정 옵션
  * @param {string} [options.url=DEFAULT_URL] - 캘린더 데이터를 가져올 URL
  * @returns {Object} 훅 반환 객체
- * @returns {Object} returns.data - 가져온 캘린더 데이터 객체
+ * @returns {Object} returns.data - 가져온 응답 객체(results: 전시 목록)
  * @returns {boolean} returns.loading - 로딩 상태 표시
  * @returns {Error|null} returns.error - 요청 실패 시 에러 객체, 성공 시 null
  * @returns {Function} returns.refetch - 데이터 재요청을 트리거하는 함수

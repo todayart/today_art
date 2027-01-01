@@ -631,6 +631,33 @@ nav > ul.navBox > li > a > svg {
   transform: translate(0, -100%);
 }
 
+/* 끝난 행사 표시: "이전으로" 단추 줄의 왼쪽 빈자리 */
+.endedBadge {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--borderColor);
+  border-radius: 17px;
+  color: var(--font);
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.pcEndedBadgePosition {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  transform: translate(0, -100%);
+}
+
+@media (max-width: 768px) {
+  .mobileDetailCardBtnGroup > .endedBadge {
+    margin: 0 auto 0 24px;
+  }
+}
+
 /* shadow */
 .shadow {
   box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);

@@ -11,6 +11,7 @@ export default function CalendarMobileView({
   monthsArray,
   selectedMonth,
   onChangeMonth,
+  yearNav,
   loading,
   error,
   staleAt,
@@ -22,6 +23,7 @@ export default function CalendarMobileView({
         selectedMonth={selectedMonth}
         onChangeMonth={onChangeMonth}
         monthsArray={monthsArray}
+        yearNav={yearNav}
       />
       <StaleNotice staleAt={staleAt} />
       <section className="calendarBoard">

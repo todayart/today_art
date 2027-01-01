@@ -11,12 +11,11 @@ export default function MonthCell({
   isCurrent,
   isMobile,
   isSelected,
+  canGoPrev,
+  canGoNext,
   onChangeMonth,
 }) {
   const monthNumber = month.toString().padStart(2, "0");
-
-  const canGoPrev = month > 1;
-  const canGoNext = month < 12;
 
   return (
     <div
